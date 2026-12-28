@@ -1,0 +1,17 @@
+# Runtime & user data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.tmp
+
+# Build outputs
+dist/
+build/bin/
+
+# Dependencies & OS / IDE files
+node_modules/
+.workbuddy-ai/
+*.miora
+.DS_Store
+Thumbs.db

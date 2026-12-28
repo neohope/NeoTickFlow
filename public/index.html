@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TickFlow — 本地待办与任务管理</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <span class="brand-name">TickFlow</span>
+        </div>
+        <div class="sidebar-actions">
+          <button id="btn-search-modal" class="icon-btn" title="全局搜索 (Ctrl+K)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <button id="btn-theme-toggle" class="icon-btn" title="切换浅色/深色主题">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn" title="备份与设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="sidebar-scroll">
+        <!-- Smart Lists -->
+        <div class="nav-section">
+          <button class="nav-item active" data-nav="today">
+            <span class="nav-icon color-blue">☀️</span>
+            <span class="nav-label">今天</span>
+            <span class="nav-count" id="count-today">0</span>
+          </button>
+          <button class="nav-item" data-nav="next7">
+            <span class="nav-icon color-purple">🗓️</span>
+            <span class="nav-label">最近7天</span>
+            <span class="nav-count" id="count-next7">0</span>
+          </button>
+          <button class="nav-item" data-nav="inbox">
+            <span class="nav-icon color-indigo">📥</span>
+            <span class="nav-label">收集箱</span>
+            <span class="nav-count" id="count-inbox">0</span>
+          </button>
+          <button class="nav-item" data-nav="all">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">所有任务</span>
+            <span class="nav-count" id="count-all">0</span>
+          </button>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <!-- Custom Lists -->
+        <div class="nav-section">
+          <div class="nav-section-header">
+            <span>清单</span>
+            <button id="btn-add-list" class="icon-btn-sm" title="新建清单">+</button>
+          </div>
+          <div id="sidebar-lists"></div>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <!-- Tags -->
+        <div class="nav-section">
+          <div class="nav-section-header">
+            <span>标签</span>
+            <button id="btn-add-tag" class="icon-btn-sm" title="新建标签">+</button>
+          </div>
+          <div id="sidebar-tags"></div>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <!-- Archive / Trash -->
+        <div class="nav-section">
+          <button class="nav-item" data-nav="completed">
+            <span class="nav-icon">✅</span>
+            <span class="nav-label">已完成</span>
+            <span class="nav-count" id="count-completed">0</span>
+          </button>
+          <button class="nav-item" data-nav="trash">
+            <span class="nav-icon">🗑️</span>
+            <span class="nav-label">垃圾桶</span>
+            <span class="nav-count" id="count-trash">0</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Focus Timer Summary Bar -->
+      <div class="sidebar-footer">
+        <button id="btn-open-focus" class="focus-mini-bar">
+          <span class="focus-dot" id="focus-dot"></span>
+          <span id="focus-mini-text">🍅 专注番茄钟</span>
+          <span id="focus-stats-badge" class="focus-stats-badge">0m</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Center Pane -->
+    <main class="main-pane">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="btn-toggle-sidebar" class="icon-btn" title="折叠/展开侧边栏">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="view-title-wrap">
+            <h1 id="view-title" class="view-title">今天</h1>
+            <span id="view-subtitle" class="view-subtitle"></span>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="segmented-control" role="tablist" aria-label="视图切换">
+            <button class="seg-btn active" data-view-mode="list" title="列表视图">列表</button>
+            <button class="seg-btn" data-view-mode="kanban" title="看板视图">看板</button>
+            <button class="seg-btn" data-view-mode="matrix" title="四象限视图">四象限</button>
+          </div>
+
+          <select id="kanban-group-select" class="compact-select hidden" title="看板分组方式">
+            <option value="status">按日程分组</option>
+            <option value="list">按清单分组</option>
+            <option value="priority">按优先级分组</option>
+          </select>
+
+          <select id="sort-select" class="compact-select" title="排序方式">
+            <option value="default">默认排序</option>
+            <option value="due_date">按到期时间</option>
+            <option value="priority">按优先级</option>
+            <option value="title">按标题</option>
+            <option value="created_at">按创建时间</option>
+          </select>
+
+          <button id="btn-toggle-completed" class="pill-btn" title="显示或隐藏已完成任务">
+            显示已完成
+          </button>
+
+          <button id="btn-empty-trash" class="pill-btn danger hidden">
+            清空垃圾桶
+          </button>
+        </div>
+      </header>
+
+      <!-- Quick Add Bar -->
+      <section id="quick-add-section" class="quick-add-section">
+        <form id="quick-add-form" class="quick-add-box">
+          <span class="quick-add-plus">+</span>
+          <input
+            id="quick-add-input"
+            type="text"
+            autocomplete="off"
+            placeholder="添加任务到「今天」… 支持智能识别：明天下午3点 写周报 !高 #重要 ~工作项目（按 N 聚焦）"
+          />
+          <div class="quick-add-tools">
+            <input id="quick-date-input" type="date" class="quick-picker" title="到期日期" />
+            <select id="quick-priority-select" class="quick-picker" title="优先级">
+              <option value="0">无优先级</option>
+              <option value="1">低优先级</option>
+              <option value="2">中优先级</option>
+              <option value="3">高优先级</option>
+            </select>
+            <select id="quick-list-select" class="quick-picker" title="所属清单"></select>
+            <select id="quick-repeat-select" class="quick-picker" title="重复周期">
+              <option value="none">不重复</option>
+              <option value="daily">每天</option>
+              <option value="weekdays">工作日</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+            </select>
+            <button type="submit" class="btn-primary-sm">添加</button>
+          </div>
+        </form>
+        <div id="quick-parse-preview" class="quick-parse-preview hidden"></div>
+      </section>
+
+      <!-- Main Task View Content -->
+      <div id="view-container" class="view-container"></div>
+    </main>
+
+    <!-- Right Task Detail Inspector -->
+    <aside id="detail-pane" class="detail-pane hidden">
+      <div class="detail-header">
+        <div class="detail-header-left">
+          <button id="detail-check-btn" class="task-checkbox detail-checkbox" title="完成任务"></button>
+          <div class="priority-pills" id="detail-priority-pills" title="设置优先级">
+            <button class="prio-btn" data-prio="0">无</button>
+            <button class="prio-btn prio-1" data-prio="1">低</button>
+            <button class="prio-btn prio-2" data-prio="2">中</button>
+            <button class="prio-btn prio-3" data-prio="3">高</button>
+          </div>
+        </div>
+        <div class="detail-header-actions">
+          <button id="detail-pin-btn" class="icon-btn" title="置顶任务">📌</button>
+          <button id="detail-focus-btn" class="icon-btn" title="对此任务开启番茄专注">🍅</button>
+          <button id="detail-close-btn" class="icon-btn" title="关闭详情 (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="detail-scroll">
+        <input id="detail-title" class="detail-title-input" type="text" placeholder="任务标题" />
+
+        <!-- Schedule & List Meta -->
+        <div class="detail-meta-grid">
+          <label class="meta-field">
+            <span class="meta-label">到期日期</span>
+            <div class="meta-row">
+              <input id="detail-due-date" type="date" class="meta-input" />
+              <button id="detail-clear-date" class="text-btn" title="清除日期">清除</button>
+            </div>
+          </label>
+
+          <label class="meta-field">
+            <span class="meta-label">提醒时间</span>
+            <input id="detail-due-time" type="time" class="meta-input" />
+          </label>
+
+          <label class="meta-field">
+            <span class="meta-label">重复周期</span>
+            <select id="detail-repeat" class="meta-input">
+              <option value="none">不重复</option>
+              <option value="daily">每天</option>
+              <option value="weekdays">每个工作日</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+            </select>
+          </label>
+
+          <label class="meta-field">
+            <span class="meta-label">所属清单</span>
+            <select id="detail-list" class="meta-input"></select>
+          </label>
+        </div>
+
+        <!-- Quick Date Shortcuts -->
+        <div class="quick-date-chips">
+          <button class="chip-btn" data-quick-date="today">今天</button>
+          <button class="chip-btn" data-quick-date="tomorrow">明天</button>
+          <button class="chip-btn" data-quick-date="nextweek">下周</button>
+        </div>
+
+        <!-- Tags Section -->
+        <div class="detail-block">
+          <div class="detail-block-title">标签</div>
+          <div id="detail-tags-list" class="detail-tags-list"></div>
+          <form id="detail-add-tag-form" class="inline-add-form">
+            <input id="detail-new-tag-input" type="text" placeholder="输入标签名回车添加…" />
+          </form>
+        </div>
+
+        <!-- Subtasks / Checklist -->
+        <div class="detail-block">
+          <div class="detail-block-header">
+            <span class="detail-block-title">子任务</span>
+            <span id="detail-subtask-progress" class="subtask-progress-text">0/0</span>
+          </div>
+          <div class="subtask-progress-bar">
+            <div id="detail-subtask-bar-fill" class="subtask-progress-fill" style="width:0%"></div>
+          </div>
+          <div id="detail-subtasks-list" class="subtasks-list"></div>
+          <form id="detail-add-subtask-form" class="inline-add-form">
+            <input id="detail-new-subtask-input" type="text" placeholder="+ 添加子任务，回车保存" />
+          </form>
+        </div>
+
+        <!-- Notes / Description -->
+        <div class="detail-block">
+          <div class="detail-block-title">描述与笔记</div>
+          <textarea id="detail-description" class="detail-textarea" rows="5" placeholder="添加详细说明、会议纪要或参考链接…"></textarea>
+        </div>
+      </div>
+
+      <div class="detail-footer">
+        <div id="detail-timestamps" class="detail-timestamps"></div>
+        <div class="detail-footer-actions">
+          <button id="detail-duplicate-btn" class="pill-btn">复制</button>
+          <button id="detail-restore-btn" class="pill-btn hidden">恢复</button>
+          <button id="detail-delete-btn" class="pill-btn danger">删除</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Search / Command Palette Modal -->
+  <div id="search-modal" class="modal-backdrop hidden">
+    <div class="modal-card search-modal-card">
+      <div class="search-modal-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="global-search-input" type="text" placeholder="搜索任务标题、描述、子任务或 #标签…" autocomplete="off" />
+        <kbd class="kbd-hint">ESC</kbd>
+      </div>
+      <div id="global-search-results" class="search-results-list"></div>
+    </div>
+  </div>
+
+  <!-- List / Tag Editor Modal -->
+  <div id="entity-modal" class="modal-backdrop hidden">
+    <div class="modal-card small-modal-card">
+      <h3 id="entity-modal-title" class="modal-title">新建清单</h3>
+      <form id="entity-modal-form">
+        <label class="form-field">
+          <span>名称</span>
+          <input id="entity-name-input" type="text" required maxlength="40" placeholder="输入名称" />
+        </label>
+        <div class="form-field">
+          <span>颜色</span>
+          <div id="entity-color-swatches" class="color-swatches"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="entity-cancel-btn" class="pill-btn">取消</button>
+          <button type="submit" class="btn-primary-sm">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Focus Timer Modal -->
+  <div id="focus-modal" class="modal-backdrop hidden">
+    <div class="modal-card focus-modal-card">
+      <div class="modal-header-row">
+        <h3 class="modal-title">🍅 番茄专注</h3>
+        <button id="focus-close-btn" class="icon-btn">✕</button>
+      </div>
+      <div id="focus-task-label" class="focus-task-label">自由专注模式</div>
+      <div id="focus-timer-display" class="focus-timer-display">25:00</div>
+      <div class="focus-presets">
+        <button class="chip-btn" data-focus-min="15">15 分钟</button>
+        <button class="chip-btn active" data-focus-min="25">25 分钟</button>
+        <button class="chip-btn" data-focus-min="45">45 分钟</button>
+        <button class="chip-btn" data-focus-min="5">短休 5 分钟</button>
+      </div>
+      <div class="focus-controls">
+        <button id="focus-start-pause-btn" class="btn-primary-lg">开始专注</button>
+        <button id="focus-reset-btn" class="pill-btn">重置</button>
+        <button id="focus-complete-btn" class="pill-btn">提前记录</button>
+      </div>
+      <div id="focus-history-note" class="focus-history-note"></div>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h3 class="modal-title">本地数据备份与快捷键</h3>
+        <button id="settings-close-btn" class="icon-btn">✕</button>
+      </div>
+      <div class="settings-section">
+        <h4>数据安全（本地 SQLite 持久化）</h4>
+        <p class="muted-text">所有清单、任务、子任务与专注记录均存储在本地 <code>data/tickflow.db</code> 中。你可以随时导出 JSON 备份或从备份恢复。</p>
+        <div class="settings-btn-row">
+          <button id="btn-export-json" class="btn-primary-sm">导出 JSON 备份</button>
+          <label class="pill-btn file-upload-label">
+            导入 JSON（合并）
+            <input id="input-import-merge" type="file" accept="application/json,.json" hidden />
+          </label>
+          <label class="pill-btn danger file-upload-label">
+            导入 JSON（覆盖）
+            <input id="input-import-replace" type="file" accept="application/json,.json" hidden />
+          </label>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h4>快捷操作与智能添加语法</h4>
+        <ul class="shortcut-list">
+          <li><span><kbd>N</kbd> 或 <kbd>/</kbd></span><span>聚焦顶部快速添加栏</span></li>
+          <li><span><kbd>Ctrl</kbd> + <kbd>K</kbd></span><span>打开全局搜索</span></li>
+          <li><span><kbd>Esc</kbd></span><span>关闭弹窗或任务详情面板</span></li>
+          <li><span><code>今天 / 明天 / 下周三 / 15:30</code></span><span>自动识别到期时间</span></li>
+          <li><span><code>!高 / !中 / !低</code></span><span>自动设置优先级</span></li>
+          <li><span><code>#标签 ~清单 每天/工作日</code></span><span>自动归类标签、清单与重复周期</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/parser.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
